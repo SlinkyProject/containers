@@ -9,6 +9,14 @@ variable "REGISTRY" {
 
 variable "SUFFIX" {}
 
+variable "SLURM_USER_UID" {
+  default = "401"
+}
+
+variable "SLURM_USER_GID" {
+  default = "401"
+}
+
 ################################################################################
 
 slurm_version = "master"
@@ -65,6 +73,8 @@ target "_slurm" {
   args = {
     SLURM_VERSION = slurm_version
     SLURM_VERSION_ARCHIVE = slurm_version_archive(slurm_version)
+    SLURM_USER_UID = SLURM_USER_UID
+    SLURM_USER_GID = SLURM_USER_GID
   }
   labels = {
     # Ref: https://github.com/opencontainers/image-spec/blob/v1.0/annotations.md
