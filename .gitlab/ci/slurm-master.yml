@@ -1,0 +1,46 @@
+---
+
+include:
+  - local: .gitlab/ci/slurm.yml
+
+variables:
+  MASTER_SLURM_IMAGE_BUILDS:
+    value: 'false'
+    description: >
+      Indicates if a pipeline should build Slurm master image jobs.
+
+build-slurm-master:
+  extends:
+    - .image-build-retry
+    - .build-slurm
+  parallel:
+    matrix:
+      - VERSION:
+          - master
+        FLAVOR: &flavors
+          - rockylinux9
+          - ubuntu24.04
+          - ubuntu26.04
+        ARCH: &arch
+          - amd64
+          - arm64
+  rules: &rules
+    - if: $MASTER_SLURM_IMAGE_BUILDS == 'false'
+      when: never
+    - !reference [.build-slurm, rules]
+
+build-slurm-master-manifest:
+  extends: .build-slurm-manifest
+  parallel:
+    matrix:
+      - VERSION:
+          - master
+        FLAVOR: *flavors
+  needs:
+    - job: build-slurm-master
+      parallel:
+        matrix:
+          - VERSION: ['$[[ matrix.VERSION ]]']
+            FLAVOR: ['$[[ matrix.FLAVOR ]]']
+            ARCH: *arch
+  rules: *rules

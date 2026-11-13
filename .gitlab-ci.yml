@@ -1,0 +1,47 @@
+---
+
+stages:
+  - check
+  - build
+  - release
+
+variables:
+  SCHEDULE_MODE:
+    value: ''
+    options:
+      - ''
+      - slurm-updates
+      - release
+    description: >
+      Select slurm-updates to check for newer Slurm releases, or release for
+      the existing image release workflow. Leave empty for normal pipelines.
+
+include:
+  - project: nvidia/schedmd/slinky/slinky-ci
+    ref: main
+    file:
+      - common/default.yml
+      - common/workflow.yml
+      - common/make-build-docs.yml
+  - project: nvidia/schedmd/slinky/slinky-ci
+    ref: main
+    file: common/commitlint.yml
+    rules: &normal-pipeline
+      - if: $SCHEDULE_MODE != "slurm-updates"
+  - local: containers/pre-commit.yml
+    rules: *normal-pipeline
+  - local: containers/common.yml
+    rules: *normal-pipeline
+  - local: containers/docker-bake-check.yml
+    rules: *normal-pipeline
+  - local: containers/slurm-master.yml
+    rules: *normal-pipeline
+  - local: containers/slurm-26.11.yml
+    rules: *normal-pipeline
+  - local: containers/slurm-26.05.yml
+    rules: *normal-pipeline
+  - local: containers/slurm-25.11.yml
+    rules: *normal-pipeline
+  - local: common/make-build-docs.yml
+    rules: *normal-pipeline
+  - local: containers/slurm-updates.yml

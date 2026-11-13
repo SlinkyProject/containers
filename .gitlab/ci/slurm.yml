@@ -1,0 +1,61 @@
+---
+
+.build-slurm:
+  extends: .build-template
+  variables:
+    REGISTRY: $CI_REGISTRY_IMAGE/$ARCH
+    BAKE_TARGET: all
+    BAKE_IMPORTS: --file docker-bake.hcl --file $VERSION/$FLAVOR/slurm.hcl
+  tags: !reference [.tags, arch]
+  script:
+    - set -euo pipefail
+    - cd ./schedmd/slurm/
+    - docker buildx bake $BAKE_IMPORTS --print $BAKE_TARGET
+    - docker buildx bake $BAKE_IMPORTS --progress=plain --push $BAKE_TARGET
+  rules:
+    - if: $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH
+      changes: &changes
+        - schedmd/slurm/$VERSION/$FLAVOR/**/*
+        - schedmd/slurm/docker-bake.hcl
+        - schedmd/slurm/Dockerfile*
+        - hack/manifest.sh
+
+.build-slurm-manifest:
+  extends: .build-slurm
+  stage: build
+  variables:
+    REGISTRY: $CI_REGISTRY_IMAGE
+  tags: !reference [.tags, base]
+  script:
+    - set -euo pipefail
+    - ./hack/manifest.sh --dir ./schedmd/slurm --push --amd64 --arm64
+
+################################################################################
+
+.release-slurm:
+  extends: .release-template
+  variables:
+    REGISTRY: $DOCKER_REGISTRY/$ARCH
+    BAKE_TARGET: all
+    BAKE_IMPORTS: --file docker-bake.hcl --file $VERSION/$FLAVOR/slurm.hcl
+  tags: !reference [.tags, arch]
+  script:
+    - set -euo pipefail
+    - cd ./schedmd/slurm/
+    - docker buildx bake $BAKE_IMPORTS --print $BAKE_TARGET
+    - docker buildx bake $BAKE_IMPORTS --progress=plain --push --sbom=true $BAKE_TARGET
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes: *changes
+      when: manual
+
+# TODO: https://gitlab.com/gitlab-org/gitlab/-/issues/423553
+.release-slurm-manifest:
+  extends: .release-slurm
+  stage: release
+  variables:
+    REGISTRY: $DOCKER_REGISTRY
+  tags: !reference [.tags, base]
+  script:
+    - set -euo pipefail
+    - ./hack/manifest.sh --dir ./schedmd/slurm --push --sign --amd64 --arm64

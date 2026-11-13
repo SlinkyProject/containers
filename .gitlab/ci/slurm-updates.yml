@@ -1,0 +1,119 @@
+---
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+variables:
+  SLURM_UPDATES_SCRIPT_REF:
+    value: ''
+    description: >
+      Optional containers Git ref to fetch hack/update-slurm.sh from when testing
+      unmerged updater changes. Defaults to the checked-out script.
+  SLURM_UPDATES_CREATE_MRS:
+    value: 'false'
+    description: >
+      Set to true to push Slurm update branches and create merge requests.
+      Otherwise the slurm-updates job only reports available updates.
+
+slurm-updates:
+  stage: check
+  interruptible: false
+  resource_group: slurm-updates
+  variables:
+    GIT_DEPTH: 0
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $SCHEDULE_MODE == "slurm-updates"
+    - if: $CI_PIPELINE_SOURCE == "web" && $SCHEDULE_MODE == "slurm-updates"
+  script:
+    - |
+      set -euo pipefail
+      case "$SLURM_UPDATES_CREATE_MRS" in
+        true|false) ;;
+        *) echo "SLURM_UPDATES_CREATE_MRS must be true or false" >&2; exit 1 ;;
+      esac
+      updater=$(mktemp)
+      trap 'rm -f "$updater"' EXIT
+      if [[ -n $SLURM_UPDATES_SCRIPT_REF ]]; then
+        git fetch --no-tags origin "$SLURM_UPDATES_SCRIPT_REF"
+        echo "Using updater from $(git rev-parse FETCH_HEAD)"
+        git show FETCH_HEAD:hack/update-slurm.sh > "$updater"
+      else
+        cp hack/update-slurm.sh "$updater"
+      fi
+      git fetch origin "$CI_DEFAULT_BRANCH"
+      base=$(git rev-parse FETCH_HEAD)
+      git checkout --detach "$base"
+      bash "$updater" > slurm-updates.tsv
+      cat slurm-updates.tsv
+      if [[ $SLURM_UPDATES_CREATE_MRS == false || ! -s slurm-updates.tsv ]]; then
+        exit 0
+      fi
+      [[ $CI_COMMIT_BRANCH == "$CI_DEFAULT_BRANCH" ]] || {
+        echo "MR creation must run from the default branch" >&2
+        exit 1
+      }
+      : "${CICD_SA_USER:?CICD_SA_USER is required}"
+      : "${CICD_SA_TOKEN:?CICD_SA_TOKEN is required}"
+      git config user.name 'NVIDIA Slinky CI'
+      git config user.email 'noreply@nvidia.com'
+      git remote add slurm-updates "https://${CICD_SA_USER}:${CICD_SA_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git"
+
+      api() {
+        local endpoint=$1
+        shift
+        curl --silent --show-error --fail \
+          --header "PRIVATE-TOKEN: $CICD_SA_TOKEN" \
+          "$@" "$CI_API_V4_URL/projects/$CI_PROJECT_ID/$endpoint"
+      }
+
+      while IFS=$'\t' read -r family current version tag; do
+        branch="automation/slurm-$family"
+        title="chore: update Slurm $family to $version"
+        mrs=$(api merge_requests --get \
+          --data-urlencode "source_branch=$branch" \
+          --data-urlencode "target_branch=$CI_DEFAULT_BRANCH" \
+          --data-urlencode 'state=all' --data-urlencode 'scope=all' \
+          --data-urlencode 'per_page=100' --data-urlencode 'order_by=created_at')
+        if jq -e --arg title "$title" 'any(.[]; .state == "closed" and .title == $title)' <<< "$mrs" >/dev/null; then
+          echo "Skipping deliberately closed update: $title"
+          continue
+        fi
+        iid=$(jq -r '[.[] | select(.state == "opened")][0].iid // empty' <<< "$mrs")
+        git reset --hard "$base"
+        bash "$updater" --apply "$family" "$tag"
+        remote_ref=$(git ls-remote --heads origin "refs/heads/$branch")
+        remote_sha=${remote_ref%%$'\t'*}
+        unchanged=false
+        if [[ -n $remote_sha ]]; then
+          git fetch origin "$branch"
+          if git diff --quiet FETCH_HEAD -- "schedmd/slurm/$family"; then
+            echo "Update branch already contains $version: $branch"
+            if jq -e --arg title "$title" 'any(.[]; .state == "opened" and .title == $title)' <<< "$mrs" >/dev/null; then
+              continue
+            fi
+            unchanged=true
+          fi
+        fi
+        if [[ $unchanged == false ]]; then
+          git add -- "schedmd/slurm/$family"
+          git commit --signoff -m "$title"
+          git push --force-with-lease="refs/heads/$branch:$remote_sha" \
+            slurm-updates "HEAD:refs/heads/$branch"
+        fi
+        upstream_version=${version/-0rc/rc}
+        printf -v description "Update Slurm from \`%s\` to \`%s\` across all OS variants.\n\n- **Upstream:** [Slurm %s](https://github.com/SchedMD/slurm/releases/tag/%s)\n- **Validation:** Container image checks and builds run in this MR’s pipeline." \
+          "$current" "$version" "$upstream_version" "$tag"
+        payload=$(jq -n --arg title "$title" --arg description "$description" \
+          --arg source "$branch" --arg target "$CI_DEFAULT_BRANCH" \
+          '{title: $title, description: $description, source_branch: $source, target_branch: $target, remove_source_branch: true}')
+        if [[ -n $iid ]]; then
+          api "merge_requests/$iid" --request PUT \
+            --header 'Content-Type: application/json' --data "$payload" | jq -r .web_url
+        else
+          api merge_requests --request POST \
+            --header 'Content-Type: application/json' --data "$payload" | jq -r .web_url
+        fi
+      done < slurm-updates.tsv
+  artifacts:
+    paths:
+      - slurm-updates.tsv
+    expire_in: 1 week

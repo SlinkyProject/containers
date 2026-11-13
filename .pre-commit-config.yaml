@@ -26,6 +26,9 @@ repos:
       - id: check-shebang-scripts-are-executable
       - id: check-json
       - id: check-yaml
+        # --unsafe checks syntax only; the loader can't construct GitLab's
+        # !reference custom tag. See .gitlab/ci/slurm*.yml.
+        args: [--unsafe]
       - id: check-symlinks
       - id: check-added-large-files
       - id: trailing-whitespace
