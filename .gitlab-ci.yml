@@ -30,8 +30,6 @@ include:
       - if: $SCHEDULE_MODE != "slurm-updates"
   - local: containers/pre-commit.yml
     rules: *normal-pipeline
-  - local: containers/common.yml
-    rules: *normal-pipeline
   - local: containers/docker-bake-check.yml
     rules: *normal-pipeline
   - local: containers/slurm-master.yml
