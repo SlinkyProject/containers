@@ -272,7 +272,7 @@ ENTRYPOINT ["/usr/loca/bin/tini", "-g", "--", "/usr/sbin/slurmrestd"]
 CMD ["0.0.0.0:6820"]
 
 ################################################################################
-FROM base-extra AS sackd
+FROM base AS sackd
 
 SHELL ["bash", "-c"]
 
