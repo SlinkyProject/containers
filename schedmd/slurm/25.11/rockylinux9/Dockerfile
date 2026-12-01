@@ -268,7 +268,7 @@ ENTRYPOINT ["/usr/bin/tini", "-g", "--", "/usr/sbin/slurmrestd"]
 CMD ["0.0.0.0:6820"]
 
 ################################################################################
-FROM base AS sackd
+FROM ${PARENT_IMAGE} AS kubectl
 
 SHELL ["bash", "-c"]
 
@@ -293,6 +293,16 @@ EOF
 dnf -q -y install --setopt='install_weak_deps=False' kubectl
 rm *.txt
 EOR
+
+################################################################################
+FROM base AS sackd
+
+SHELL ["bash", "-c"]
+
+USER root
+WORKDIR /tmp/
+
+COPY --from=kubectl /usr/bin/kubectl /usr/bin/
 
 # Ref: https://slurm.schedmd.com/quickstart_admin.html#pkg_install
 RUN --mount=type=cache,target=/var/cache/dnf,sharing=locked <<EOR
@@ -319,12 +329,14 @@ COPY files/usr/local/bin/sackd-entrypoint.sh /usr/local/bin/entrypoint.sh
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 
 ################################################################################
-FROM sackd AS login
+FROM base-extra AS login
 
 SHELL ["bash", "-c"]
 
 USER root
 WORKDIR /tmp/
+
+COPY --from=kubectl /usr/bin/kubectl /usr/bin/
 
 # Ref: https://slurm.schedmd.com/quickstart_admin.html#pkg_install
 RUN --mount=type=cache,target=/var/cache/dnf,sharing=locked <<EOR
@@ -334,8 +346,13 @@ dnf -q -y install --setopt='install_weak_deps=False' \
   socat \
   openssh-server \
   authselect sssd sssd-ad sssd-idp sssd-ipa sssd-krb5 sssd-ldap \
-  krb5-pkinit
+  krb5-pkinit \
+  ./slurm-sackd-[0-9]*.rpm \
+  ./slurm-[0-9]*.rpm
+rm *.rpm
 # Configure
+mkdir -p /run/slurm/
+chown ${SLURM_USER}:${SLURM_USER} /run/slurm
 mkdir -p /etc/authselect
 authselect create-profile slinky -b sssd
 authselect select custom/slinky with-mkhomedir --force

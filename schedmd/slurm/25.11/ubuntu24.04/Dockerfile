@@ -289,7 +289,7 @@ ENTRYPOINT ["/usr/bin/tini", "-g", "--", "/usr/sbin/slurmrestd"]
 CMD ["0.0.0.0:6820"]
 
 ################################################################################
-FROM base AS sackd
+FROM ${PARENT_IMAGE} AS kubectl
 
 SHELL ["bash", "-c"]
 
@@ -318,6 +318,18 @@ apt-get -qq update
 apt-get -qq -y install --no-install-recommends kubectl
 rm *.txt
 EOR
+
+################################################################################
+FROM base AS sackd
+
+SHELL ["bash", "-c"]
+
+ARG DEBIAN_FRONTEND=noninteractive
+
+USER root
+WORKDIR /tmp/
+
+COPY --from=kubectl /usr/bin/kubectl /usr/bin/
 
 # Ref: https://slurm.schedmd.com/quickstart_admin.html#pkg_install
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
@@ -351,7 +363,7 @@ COPY files/usr/local/bin/sackd-entrypoint.sh /usr/local/bin/entrypoint.sh
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 
 ################################################################################
-FROM sackd AS login
+FROM base-extra AS login
 
 SHELL ["bash", "-c"]
 
@@ -360,18 +372,30 @@ ARG DEBIAN_FRONTEND=noninteractive
 USER root
 WORKDIR /tmp/
 
+COPY --from=kubectl /usr/bin/kubectl /usr/bin/
+
 # Ref: https://slurm.schedmd.com/quickstart_admin.html#pkg_install
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
   --mount=type=cache,target=/var/lib/apt,sharing=locked <<EOR
 # Install Packages
 set -xeuo pipefail
 apt-get -qq update
-apt-get -qq -y install --no-install-recommends \
+apt-get -qq -y install --no-install-recommends --fix-broken \
   socat \
   openssh-server \
   authselect sssd sssd-ad sssd-idp sssd-ipa sssd-krb5 sssd-ldap \
-  krb5-pkinit
+  krb5-pkinit \
+  ./slurm-smd-client_[0-9]*.deb \
+  ./slurm-smd-client-dbgsym_[0-9]*.ddeb \
+  ./slurm-smd-doc_[0-9]*.deb \
+  ./slurm-smd-sackd_[0-9]*.deb \
+  ./slurm-smd-sackd-dbgsym_[0-9]*.ddeb \
+  ./slurm-smd_[0-9]*.deb \
+  ./slurm-smd-dbgsym_[0-9]*.ddeb
+rm *.deb && rm *.ddeb
 # Configure
+mkdir -p /run/slurm/
+chown ${SLURM_USER}:${SLURM_USER} /run/slurm
 mkdir -p /etc/authselect
 authselect create-profile slinky -b sssd
 authselect select custom/slinky with-mkhomedir --force
