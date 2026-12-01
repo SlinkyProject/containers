@@ -50,7 +50,6 @@ include:
 
 .build-slurm-manifest:
   extends: .build-slurm
-  stage: build
   variables:
     REGISTRY: $CI_REGISTRY_IMAGE
   tags: !reference [.tags, base]
@@ -63,6 +62,7 @@ include:
 .release-template:
   extends: .docker
   stage: release
+  interruptible: false
   variables:
     REGISTRY: $DOCKER_REGISTRY
   id_tokens:
@@ -71,7 +71,6 @@ include:
   before_script:
     - *build-template-before_script
     - cosign version
-    - echo "$CI_REGISTRY_PASSWORD" | docker login $CI_REGISTRY -u $CI_REGISTRY_USER --password-stdin
     - |
       if [ -z $DOCKER_REGISTRY_PASSWORD ] || [ -z $DOCKER_REGISTRY ] || [ -z $DOCKER_REGISTRY_USER ]; then
         echo "Runner lacks login info. Either environment variables are not defined, or runner is on an unprotected branch/tag.";
@@ -98,14 +97,19 @@ include:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       changes: *changes
       when: manual
+      allow_failure: false
 
 # TODO: https://gitlab.com/gitlab-org/gitlab/-/issues/423553
 .release-slurm-manifest:
   extends: .release-slurm
-  stage: release
+  resource_group: release-slurm-$VERSION-$FLAVOR
   variables:
     REGISTRY: $DOCKER_REGISTRY
   tags: !reference [.tags, base]
   script:
     - set -euo pipefail
     - ./hack/manifest.sh --dir ./schedmd/slurm --push --sign --amd64 --arm64
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes: *changes
+      when: on_success
