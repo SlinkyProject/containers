@@ -141,8 +141,9 @@ SHELL ["bash", "-c"]
 RUN --mount=type=cache,target=/var/cache/dnf,sharing=locked <<EOR
 # Install Extra Packages
 set -xeuo pipefail
+sed -i '/^tsflags=nodocs/d' /etc/dnf/dnf.conf
 dnf -q -y install --setopt='install_weak_deps=False' \
-  openmpi
+  man-db openmpi
 EOR
 
 ################################################################################

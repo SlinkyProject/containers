@@ -124,7 +124,10 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 set -xeuo pipefail
 apt-get -qq update
 apt-get -qq -y install --no-install-recommends \
-  openmpi-bin
+  unminimize
+(yes 2>/dev/null || true) | unminimize
+apt-get -qq -y install --no-install-recommends \
+  man-db openmpi-bin
 EOR
 
 ################################################################################
