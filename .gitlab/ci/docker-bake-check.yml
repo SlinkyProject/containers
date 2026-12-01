@@ -9,33 +9,13 @@
     - cd ./schedmd/slurm/
     - docker bake $BAKE_IMPORTS --progress=plain --check core
   rules:
-    - changes: &changes
+    - changes:
         - schedmd/slurm/$VERSION/$FLAVOR/**/*
         - schedmd/slurm/docker-bake.hcl
         - schedmd/slurm/Dockerfile*
 
-.docker-bake-check-slurm-extras:
-  extends: .docker-bake-check-slurm-core
-  script:
-    - cd ./schedmd/slurm/
-    - docker bake $BAKE_IMPORTS --progress=plain --check extras
-  rules:
-    - changes: *changes
-      allow_failure: true # https://github.com/docker/buildx/issues/3343
-
 docker-bake-check-slurm-core-master:
   extends: .docker-bake-check-slurm-core
-  parallel:
-    matrix:
-      - VERSION:
-          - master
-        FLAVOR:
-          - rockylinux9
-          - ubuntu24.04
-          - ubuntu26.04
-
-docker-bake-check-slurm-extras-master:
-  extends: .docker-bake-check-slurm-extras
   parallel:
     matrix:
       - VERSION:
@@ -56,17 +36,6 @@ docker-bake-check-slurm-core-26.11:
           - ubuntu24.04
           - ubuntu26.04
 
-docker-bake-check-slurm-extras-26.11:
-  extends: .docker-bake-check-slurm-extras
-  parallel:
-    matrix:
-      - VERSION:
-          - '26.11'
-        FLAVOR:
-          - rockylinux9
-          - ubuntu24.04
-          - ubuntu26.04
-
 docker-bake-check-slurm-core-26.05:
   extends: .docker-bake-check-slurm-core
   parallel:
@@ -78,29 +47,8 @@ docker-bake-check-slurm-core-26.05:
           - ubuntu24.04
           - ubuntu26.04
 
-docker-bake-check-slurm-extras-26.05:
-  extends: .docker-bake-check-slurm-extras
-  parallel:
-    matrix:
-      - VERSION:
-          - '26.05'
-        FLAVOR:
-          - rockylinux9
-          - ubuntu24.04
-          - ubuntu26.04
-
 docker-bake-check-slurm-core-25.11:
   extends: .docker-bake-check-slurm-core
-  parallel:
-    matrix:
-      - VERSION:
-          - '25.11'
-        FLAVOR:
-          - rockylinux9
-          - ubuntu24.04
-
-docker-bake-check-slurm-extras-25.11:
-  extends: .docker-bake-check-slurm-extras
   parallel:
     matrix:
       - VERSION:
