@@ -21,9 +21,9 @@ variable "SLURM_USER_GID" {
 
 slurm_version = "master"
 slurm_dir = slurm_version(slurm_version)
-linux_distro = "rockylinux"
-linux_flavor = "rockylinux9"
-parent_image = "rockylinux/rockylinux:9"
+linux_distro = "ubuntu"
+linux_flavor = "ubuntu26.04"
+parent_image = "ubuntu:26.04"
 context = "."
 
 ################################################################################
