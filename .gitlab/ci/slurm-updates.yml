@@ -79,7 +79,7 @@ slurm-updates:
         fi
         iid=$(jq -r '[.[] | select(.state == "opened")][0].iid // empty' <<< "$mrs")
         git reset --hard "$base"
-        bash "$updater" --apply "$tag"
+        bash "$updater" --apply "$version"
         remote_ref=$(git ls-remote --heads origin "refs/heads/$branch")
         remote_sha=${remote_ref%%$'\t'*}
         unchanged=false

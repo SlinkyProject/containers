@@ -8,15 +8,16 @@ cd "$(git rev-parse --show-toplevel)"
 
 usage() {
 	cat <<USAGE
-Usage: $0 [--apply TAG]
+Usage: $0 [--apply VERSION]
 
 With no arguments, report available updates as tab-separated columns:
 family, current version, new version, upstream tag. No files are changed.
---apply TAG updates the version .hcl file for the family in TAG.
+--apply VERSION updates the version .hcl file for the family in VERSION.
 
 Examples:
   $0
-  $0 --apply slurm-26-05-7-1
+  $0 --apply 26.05.7
+  $0 --apply 26.11.1-2
 USAGE
 }
 
@@ -57,18 +58,21 @@ read_family() {
 }
 
 apply_update() {
-	local tag=$1 family
-	parse_tag "$tag" || {
-		echo "Not a Slurm release tag: $tag" >&2
+	local version=$1 tag family
+	[[ $version =~ ^[0-9]{2}\.[0-9]{2}\.[0-9]+(-([0-9]+|0rc[0-9]+))?$ ]] || {
+		echo "Not a Slurm version: $version" >&2
 		return 1
 	}
+	tag="slurm-${version//./-}"
+	[[ $version == *-* ]] || tag+=-1
+	parse_tag "$tag"
 	family=$release_family
 	read_family "$family"
 	# read_family reuses the release_* globals, so re-parse the tag.
 	parse_tag "$tag"
 	if [[ ! $release_key > $current_key ]] ||
 		[[ $current_version != *rc* && $release_version == *rc* ]]; then
-		echo "Not a permitted update: $current_version -> $tag" >&2
+		echo "Not a permitted update: $current_version -> $release_version" >&2
 		return 1
 	fi
 	config="schedmd/slurm/${family}.hcl"
