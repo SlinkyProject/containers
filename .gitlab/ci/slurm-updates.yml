@@ -24,8 +24,8 @@ slurm-updates:
   variables:
     GIT_DEPTH: 0
   rules:
-    - if: $CI_PIPELINE_SOURCE == "schedule" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $SCHEDULE_MODE == "slurm-updates"
-    - if: $CI_PIPELINE_SOURCE == "web" && $SCHEDULE_MODE == "slurm-updates"
+    - if: $CI_PIPELINE_SOURCE == "schedule" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "web"
   script:
     - |
       set -euo pipefail
