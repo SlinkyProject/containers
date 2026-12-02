@@ -76,25 +76,35 @@ apply_update() {
 	mv "$config.tmp" "$config"
 }
 
-case ${1:-} in
--h | --help)
-	usage
-	exit 0
-	;;
---apply)
-	[[ $# == 2 ]] || {
-		usage >&2
-		exit 1
-	}
-	apply_update "$2"
-	exit 0
-	;;
-'') ;;
-*)
+options=$(getopt -o h --long help,apply: -n "$0" -- "$@") || {
 	usage >&2
 	exit 1
-	;;
-esac
+}
+eval set -- "$options"
+while true; do
+	case $1 in
+	-h | --help)
+		usage
+		exit 0
+		;;
+	--apply)
+		apply=$2
+		shift 2
+		;;
+	--)
+		shift
+		break
+		;;
+	esac
+done
+if [[ -v apply ]]; then
+	apply_update "$apply"
+	exit 0
+fi
+[[ $# == 0 ]] || {
+	usage >&2
+	exit 1
+}
 
 export LC_ALL=C
 tags=$(git ls-remote --tags --refs https://github.com/SchedMD/slurm.git 'slurm-*')
