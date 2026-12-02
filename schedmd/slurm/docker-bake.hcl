@@ -14,7 +14,7 @@ variable "SLURM_USER_UID" {
 }
 
 variable "SLURM_USER_GID" {
-  default = "401"
+  default = SLURM_USER_UID
 }
 
 ################################################################################
