@@ -247,7 +247,7 @@ rm *.rpm
 EOR
 
 EXPOSE 6819/tcp
-ENTRYPOINT ["/usr/loca/bin/tini", "-g", "--", "/usr/sbin/slurmdbd", "-D"]
+ENTRYPOINT ["/usr/local/bin/tini", "-g", "--", "/usr/sbin/slurmdbd", "-D"]
 
 ################################################################################
 FROM base AS slurmrestd
@@ -268,7 +268,7 @@ rm *.rpm
 EOR
 
 EXPOSE 6820/tcp
-ENTRYPOINT ["/usr/loca/bin/tini", "-g", "--", "/usr/sbin/slurmrestd"]
+ENTRYPOINT ["/usr/local/bin/tini", "-g", "--", "/usr/sbin/slurmrestd"]
 CMD ["0.0.0.0:6820"]
 
 ################################################################################
