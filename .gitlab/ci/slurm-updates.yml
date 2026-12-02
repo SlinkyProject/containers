@@ -10,6 +10,9 @@ variables:
       unmerged updater changes. Defaults to the checked-out script.
   SLURM_UPDATES_CREATE_MRS:
     value: 'false'
+    options:
+      - 'true'
+      - 'false'
     description: >
       Set to true to push Slurm update branches and create merge requests.
       Otherwise the slurm-updates job only reports available updates.
