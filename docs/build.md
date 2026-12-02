@@ -35,25 +35,24 @@ Build Slurm from the selected Slurm version and Linux flavor.
 
 ```sh
 cd ./schedmd/slurm/
-export BAKE_IMPORTS="--file ./docker-bake.hcl --file ./$VERSION.hcl"
-FLAVOR=$FLAVOR docker bake $BAKE_IMPORTS --print
-FLAVOR=$FLAVOR docker bake $BAKE_IMPORTS
+export BAKE_IMPORTS="--file ./docker-bake.hcl --file ./$VERSION.hcl --file ./$FLAVOR.hcl"
+docker bake $BAKE_IMPORTS --print
+docker bake $BAKE_IMPORTS
 ```
 
 For example, the following will build Slurm 26.05 on Rocky Linux 9.
 
 ```sh
 cd ./schedmd/slurm/
-export BAKE_IMPORTS="--file ./docker-bake.hcl --file ./26.05.hcl"
-FLAVOR=rockylinux9 docker bake $BAKE_IMPORTS --print
-FLAVOR=rockylinux9 docker bake $BAKE_IMPORTS
+export BAKE_IMPORTS="--file ./docker-bake.hcl --file ./26.05.hcl --file ./rockylinux9.hcl"
+docker bake $BAKE_IMPORTS --print
+docker bake $BAKE_IMPORTS
 ```
 
 Environment variables can be set to modify the build behavior or artifacts:
 
 | Environment Variable | Build Type | Description                                                   |
 | -------------------- | :--------: | ------------------------------------------------------------- |
-| FLAVOR               |    Any     | Specify the Linux flavor to build (default: `rockylinux9`).   |
 | REGISTRY             |    Any     | Specify the registry to tag the images with.                  |
 | SUFFIX               |    Any     | Specify a suffix to append to the image tags.                 |
 | SLURM_USER_UID       |    Any     | UID of the `slurm` account (default: `401`, must be nonzero). |
@@ -68,9 +67,9 @@ Build Slurm from the selected Slurm version and Linux flavor.
 ```sh
 export REGISTRY="my/registry"
 cd ./schedmd/slurm/
-export BAKE_IMPORTS="--file ./docker-bake.hcl --file ./$VERSION.hcl"
-FLAVOR=$FLAVOR docker bake $BAKE_IMPORTS --print
-FLAVOR=$FLAVOR docker bake $BAKE_IMPORTS
+export BAKE_IMPORTS="--file ./docker-bake.hcl --file ./$VERSION.hcl --file ./$FLAVOR.hcl"
+docker bake $BAKE_IMPORTS --print
+docker bake $BAKE_IMPORTS
 ```
 
 ### With Custom Slurm UID and GID
@@ -81,9 +80,9 @@ container's runtime UID/GID does not change its `/etc/passwd` or `/etc/group`.
 
 ```sh
 cd ./schedmd/slurm/
-FLAVOR=ubuntu26.04 SLURM_USER_UID=1234 SLURM_USER_GID=5678 SUFFIX=custom-user \
+SLURM_USER_UID=1234 SLURM_USER_GID=5678 SUFFIX=custom-user \
   docker buildx bake --file docker-bake.hcl \
-  --file 26.05.hcl --load core
+  --file 26.05.hcl --file ubuntu26.04.hcl --load core
 ```
 
 When deploying with the Slurm Operator Helm chart, set `slurmUser.uid=1234` and
@@ -103,9 +102,9 @@ Build Slurm from the selected Slurm version and Linux flavor.
 export GIT_REPO=git@github.com:SchedMD/slurm.git
 export GIT_BRANCH=master
 cd ./schedmd/slurm/
-export BAKE_IMPORTS="--file ./docker-bake.hcl --file ./$VERSION.hcl"
-FLAVOR=$FLAVOR docker bake $BAKE_IMPORTS dev --print
-FLAVOR=$FLAVOR docker bake $BAKE_IMPORTS dev --allow=ssh --set "*.ssh=default=$HOME/.ssh/id_ed25519"
+export BAKE_IMPORTS="--file ./docker-bake.hcl --file ./$VERSION.hcl --file ./$FLAVOR.hcl"
+docker bake $BAKE_IMPORTS dev --print
+docker bake $BAKE_IMPORTS dev --allow=ssh --set "*.ssh=default=$HOME/.ssh/id_ed25519"
 ```
 
 ## Multiple Architectures
@@ -114,9 +113,9 @@ Build Slurm images with the `multiarch` target:
 
 ```sh
 cd ./schedmd/slurm/
-export BAKE_IMPORTS="--file ./docker-bake.hcl --file ./$VERSION.hcl"
-FLAVOR=$FLAVOR docker bake $BAKE_IMPORTS multiarch --print
-FLAVOR=$FLAVOR docker bake $BAKE_IMPORTS multiarch
+export BAKE_IMPORTS="--file ./docker-bake.hcl --file ./$VERSION.hcl --file ./$FLAVOR.hcl"
+docker bake $BAKE_IMPORTS multiarch --print
+docker bake $BAKE_IMPORTS multiarch
 ```
 
 There are multiple ways to configure builders for multiple
@@ -158,9 +157,9 @@ Build Slurm images:
 
 ```sh
 cd ./schedmd/slurm/
-export BAKE_IMPORTS="--file ./docker-bake.hcl --file ./$VERSION.hcl"
-FLAVOR=$FLAVOR docker bake $BAKE_IMPORTS --builder multiarch multiarch --print
-FLAVOR=$FLAVOR docker bake $BAKE_IMPORTS --builder multiarch multiarch
+export BAKE_IMPORTS="--file ./docker-bake.hcl --file ./$VERSION.hcl --file ./$FLAVOR.hcl"
+docker bake $BAKE_IMPORTS --builder multiarch multiarch --print
+docker bake $BAKE_IMPORTS --builder multiarch multiarch
 ```
 
 > [!WARNING]
@@ -183,9 +182,9 @@ Build Slurm images:
 
 ```sh
 cd ./schedmd/slurm/
-export BAKE_IMPORTS="--file ./docker-bake.hcl --file ./$VERSION.hcl"
-FLAVOR=$FLAVOR docker bake $BAKE_IMPORTS --builder multiarch multiarch --print
-FLAVOR=$FLAVOR docker bake $BAKE_IMPORTS --builder multiarch multiarch
+export BAKE_IMPORTS="--file ./docker-bake.hcl --file ./$VERSION.hcl --file ./$FLAVOR.hcl"
+docker bake $BAKE_IMPORTS --builder multiarch multiarch --print
+docker bake $BAKE_IMPORTS --builder multiarch multiarch
 ```
 
 ## Extending the images with additional software
@@ -221,9 +220,9 @@ After modifying the `base-extra` layer, build the `slurmd` and `login` images:
 
 ```bash
 cd ./schedmd/slurm/
-export BAKE_IMPORTS="--file ./docker-bake.hcl --file ./26.05.hcl"
-FLAVOR=rockylinux9 docker bake $BAKE_IMPORTS slurmd login --print
-FLAVOR=rockylinux9 docker bake $BAKE_IMPORTS slurmd login
+export BAKE_IMPORTS="--file ./docker-bake.hcl --file ./26.05.hcl --file ./rockylinux9.hcl"
+docker bake $BAKE_IMPORTS slurmd login --print
+docker bake $BAKE_IMPORTS slurmd login
 ```
 
 <!-- Links -->

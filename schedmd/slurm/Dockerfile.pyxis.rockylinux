@@ -4,9 +4,10 @@
 
 ARG REGISTRY=ghcr.io/slinkyproject
 ARG SLURM_VERSION=master
+ARG FLAVOR=rockylinux10
 
 ################################################################################
-FROM ${REGISTRY}/slurmd:${SLURM_VERSION}-rockylinux10 AS download
+FROM ${REGISTRY}/slurmd:${SLURM_VERSION}-${FLAVOR} AS download
 
 SHELL ["bash", "-c"]
 
@@ -87,7 +88,7 @@ make rpm
 EOR
 
 ################################################################################
-FROM ${REGISTRY}/slurmd:${SLURM_VERSION}-rockylinux10 AS slurmd-pyxis
+FROM ${REGISTRY}/slurmd:${SLURM_VERSION}-${FLAVOR} AS slurmd-pyxis
 
 ARG ENROOT_VERSION
 ENV ENROOT_VERSION="${ENROOT_VERSION}"
@@ -133,7 +134,7 @@ dnf -q -y install --setopt='install_weak_deps=False' \
 EOR
 
 ################################################################################
-FROM ${REGISTRY}/login:${SLURM_VERSION}-rockylinux10 AS login-pyxis
+FROM ${REGISTRY}/login:${SLURM_VERSION}-${FLAVOR} AS login-pyxis
 
 ARG ENROOT_VERSION
 ENV ENROOT_VERSION="${ENROOT_VERSION}"

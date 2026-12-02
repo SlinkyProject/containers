@@ -4,9 +4,10 @@
 
 ARG REGISTRY=ghcr.io/slinkyproject
 ARG SLURM_VERSION=master
+ARG FLAVOR=ubuntu26.04
 
 ################################################################################
-FROM ${REGISTRY}/slurmd:${SLURM_VERSION}-ubuntu24.04 AS download
+FROM ${REGISTRY}/slurmd:${SLURM_VERSION}-${FLAVOR} AS download
 
 SHELL ["bash", "-c"]
 
@@ -85,7 +86,7 @@ make deb
 EOR
 
 ################################################################################
-FROM ${REGISTRY}/slurmd:${SLURM_VERSION}-ubuntu24.04 AS slurmd-pyxis
+FROM ${REGISTRY}/slurmd:${SLURM_VERSION}-${FLAVOR} AS slurmd-pyxis
 
 ARG DEBIAN_FRONTEND=noninteractive
 
@@ -133,7 +134,7 @@ rm *.gpgkey
 EOR
 
 ################################################################################
-FROM ${REGISTRY}/login:${SLURM_VERSION}-ubuntu24.04 AS login-pyxis
+FROM ${REGISTRY}/login:${SLURM_VERSION}-${FLAVOR} AS login-pyxis
 
 ARG DEBIAN_FRONTEND=noninteractive
 

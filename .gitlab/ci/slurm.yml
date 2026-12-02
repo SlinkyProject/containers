@@ -33,7 +33,7 @@ include:
   variables:
     REGISTRY: $CI_REGISTRY_IMAGE/$ARCH
     BAKE_TARGET: all
-    BAKE_IMPORTS: --file docker-bake.hcl --file $VERSION/$FLAVOR/slurm.hcl
+    BAKE_IMPORTS: --file docker-bake.hcl --file $VERSION.hcl --file $FLAVOR.hcl
   tags: !reference [.tags, arch]
   script:
     - set -euo pipefail
@@ -43,7 +43,9 @@ include:
   rules:
     - if: $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH
       changes: &changes
-        - schedmd/slurm/$VERSION/$FLAVOR/**/*
+        - schedmd/slurm/$VERSION.hcl
+        - schedmd/slurm/$FLAVOR.hcl
+        - schedmd/slurm/files/**/*
         - schedmd/slurm/docker-bake.hcl
         - schedmd/slurm/Dockerfile*
         - hack/manifest.sh
@@ -86,7 +88,7 @@ include:
   variables:
     REGISTRY: $DOCKER_REGISTRY/$ARCH
     BAKE_TARGET: all
-    BAKE_IMPORTS: --file docker-bake.hcl --file $VERSION/$FLAVOR/slurm.hcl
+    BAKE_IMPORTS: --file docker-bake.hcl --file $VERSION.hcl --file $FLAVOR.hcl
   tags: !reference [.tags, arch]
   script:
     - set -euo pipefail

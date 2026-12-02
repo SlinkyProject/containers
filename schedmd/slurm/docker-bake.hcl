@@ -17,15 +17,13 @@ variable "SLURM_USER_GID" {
   default = "401"
 }
 
-variable "FLAVOR" {
-  default = "rockylinux9"
-}
-
 ################################################################################
 
 slurm_version = "master"
 slurm_dir = slurm_version(slurm_version)
-linux_flavor = FLAVOR
+linux_distro = "rockylinux"
+linux_flavor = "rockylinux9"
+parent_image = "rockylinux/rockylinux:9"
 context = "."
 
 ################################################################################
@@ -75,8 +73,9 @@ function "slurm_version_archive" {
 
 target "_slurm" {
   context = context
-  dockerfile = "${linux_flavor}/Dockerfile"
+  dockerfile = "Dockerfile.${linux_distro}"
   args = {
+    PARENT_IMAGE = parent_image
     SLURM_VERSION = slurm_version
     SLURM_VERSION_ARCHIVE = slurm_version_archive(slurm_version)
     SLURM_USER_UID = SLURM_USER_UID
@@ -276,10 +275,11 @@ group "extras" {
 
 target "_pyxis" {
   context = context
-  dockerfile = "${linux_flavor}/Dockerfile.pyxis"
+  dockerfile = "Dockerfile.pyxis.${linux_distro}"
   args = {
     REGISTRY = REGISTRY
     SLURM_VERSION = slurm_version(slurm_version)
+    FLAVOR = linux_flavor
   }
 }
 
