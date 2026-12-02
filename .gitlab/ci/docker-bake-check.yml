@@ -1,5 +1,10 @@
 ---
 
+include:
+  - project: nvidia/schedmd/slinky/slinky-ci
+    ref: main
+    file: template/docker.yml
+
 .docker-bake-check-slurm-core:
   extends: .docker
   stage: check

@@ -6,7 +6,6 @@ include:
     file:
       - common/commitlint.yml
       - common/make-build-docs.yml
-      - template/docker.yml
   - local: .gitlab/ci/pre-commit.yml
   - local: .gitlab/ci/docker-bake-check.yml
   - local: .gitlab/ci/slurm-master.yml
