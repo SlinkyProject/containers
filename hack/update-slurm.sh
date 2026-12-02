@@ -8,11 +8,15 @@ cd "$(git rev-parse --show-toplevel)"
 
 usage() {
 	cat <<USAGE
-Usage: $0 [--apply FAMILY TAG]
+Usage: $0 [--apply TAG]
 
 With no arguments, report available updates as tab-separated columns:
 family, current version, new version, upstream tag. No files are changed.
---apply updates the Dockerfiles and slurm.hcl files for one existing family.
+--apply TAG updates the version .hcl file for the family in TAG.
+
+Examples:
+  $0
+  $0 --apply slurm-26-05-7-1
 USAGE
 }
 
@@ -35,54 +39,41 @@ parse_tag() {
 }
 
 read_family() {
-	local family=$1 config version dockerfile
-	local configs=("schedmd/slurm/$family"/*/slurm.hcl)
-	current_version=
-	for config in "${configs[@]}"; do
-		[[ -f $config ]] || {
-			echo "No configurations for $family" >&2
-			return 1
-		}
-		version=$(sed -nE 's/^slurm_version = "([^"]+)"$/\1/p' "$config")
-		if [[ ! $version =~ ^${family//./\.}\.[0-9]+(-([0-9]+|0rc[0-9]+))?$ ]] ||
-			[[ -n $current_version && $version != "$current_version" ]]; then
-			echo "Invalid or inconsistent Slurm version in $config" >&2
-			return 1
-		fi
-		current_version=$version
-		current_tag="slurm-${version//./-}"
-		[[ $version == *-* ]] || current_tag+=-1
-		dockerfile=${config%/*}/Dockerfile
-		if ! grep -Fxq "ARG SLURM_VERSION=$current_version" "$dockerfile" ||
-			! grep -Fxq "ARG SLURM_VERSION_ARCHIVE=$current_tag" "$dockerfile"; then
-			echo "Version mismatch between $config and $dockerfile" >&2
-			return 1
-		fi
-	done
+	local family=$1 config
+	config="schedmd/slurm/${family}.hcl"
+	[[ -f $config ]] || {
+		echo "No configuration for $family" >&2
+		return 1
+	}
+	current_version=$(sed -nE 's/^slurm_version = "([^"]+)"$/\1/p' "$config")
+	if [[ ! $current_version =~ ^${family//./\.}\.[0-9]+(-([0-9]+|0rc[0-9]+))?$ ]]; then
+		echo "Invalid Slurm version in $config" >&2
+		return 1
+	fi
+	current_tag="slurm-${current_version//./-}"
+	[[ $current_version == *-* ]] || current_tag+=-1
 	parse_tag "$current_tag"
 	current_key=$release_key
 }
 
 apply_update() {
-	local family=$1 tag=$2 config dockerfile
-	[[ $family =~ ^[0-9]{2}\.[0-9]{2}$ ]] || return 1
+	local tag=$1 family
+	parse_tag "$tag" || {
+		echo "Not a Slurm release tag: $tag" >&2
+		return 1
+	}
+	family=$release_family
 	read_family "$family"
+	# read_family reuses the release_* globals, so re-parse the tag.
 	parse_tag "$tag"
-	if [[ $release_family != "$family" || ! $release_key > $current_key ]] ||
+	if [[ ! $release_key > $current_key ]] ||
 		[[ $current_version != *rc* && $release_version == *rc* ]]; then
 		echo "Not a permitted update: $current_version -> $tag" >&2
 		return 1
 	fi
-	for config in "schedmd/slurm/$family"/*/slurm.hcl; do
-		dockerfile=${config%/*}/Dockerfile
-		sed -E "s/^slurm_version = .*/slurm_version = \"$release_version\"/" "$config" >"$config.tmp"
-		mv "$config.tmp" "$config"
-		sed -E \
-			-e "s/^ARG SLURM_VERSION=.*/ARG SLURM_VERSION=$release_version/" \
-			-e "s/^ARG SLURM_VERSION_ARCHIVE=.*/ARG SLURM_VERSION_ARCHIVE=$tag/" \
-			"$dockerfile" >"$dockerfile.tmp"
-		mv "$dockerfile.tmp" "$dockerfile"
-	done
+	config="schedmd/slurm/${family}.hcl"
+	sed -E "s/^slurm_version = .*/slurm_version = \"$release_version\"/" "$config" >"$config.tmp"
+	mv "$config.tmp" "$config"
 }
 
 case ${1:-} in
@@ -91,11 +82,11 @@ case ${1:-} in
 	exit 0
 	;;
 --apply)
-	[[ $# == 3 ]] || {
+	[[ $# == 2 ]] || {
 		usage >&2
 		exit 1
 	}
-	apply_update "$2" "$3"
+	apply_update "$2"
 	exit 0
 	;;
 '') ;;
@@ -107,9 +98,10 @@ esac
 
 export LC_ALL=C
 tags=$(git ls-remote --tags --refs https://github.com/SchedMD/slurm.git 'slurm-*')
-for directory in schedmd/slurm/[0-9][0-9].[0-9][0-9]; do
-	[[ -d $directory ]] || continue
-	family=${directory##*/}
+for config in schedmd/slurm/[0-9][0-9].[0-9][0-9].hcl; do
+	[[ -f $config ]] || continue
+	family=${config##*/}
+	family=${family%.hcl}
 	read_family "$family"
 	latest_key=$current_key
 	latest_version=$current_version

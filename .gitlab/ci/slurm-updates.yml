@@ -79,13 +79,13 @@ slurm-updates:
         fi
         iid=$(jq -r '[.[] | select(.state == "opened")][0].iid // empty' <<< "$mrs")
         git reset --hard "$base"
-        bash "$updater" --apply "$family" "$tag"
+        bash "$updater" --apply "$tag"
         remote_ref=$(git ls-remote --heads origin "refs/heads/$branch")
         remote_sha=${remote_ref%%$'\t'*}
         unchanged=false
         if [[ -n $remote_sha ]]; then
           git fetch origin "$branch"
-          if git diff --quiet FETCH_HEAD -- "schedmd/slurm/$family"; then
+          if git diff --quiet FETCH_HEAD -- "schedmd/slurm/$family.hcl"; then
             echo "Update branch already contains $version: $branch"
             if jq -e --arg title "$title" 'any(.[]; .state == "opened" and .title == $title)' <<< "$mrs" >/dev/null; then
               continue
@@ -94,7 +94,7 @@ slurm-updates:
           fi
         fi
         if [[ $unchanged == false ]]; then
-          git add -- "schedmd/slurm/$family"
+          git add -- "schedmd/slurm/$family.hcl"
           git commit --signoff -m "$title"
           git push --force-with-lease="refs/heads/$branch:$remote_sha" \
             slurm-updates "HEAD:refs/heads/$branch"
