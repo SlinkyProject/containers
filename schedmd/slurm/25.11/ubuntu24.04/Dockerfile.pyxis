@@ -65,7 +65,7 @@ wget -N -O pyxis.tar.gz https://github.com/NVIDIA/pyxis/archive/refs/tags/v${PYX
 EOR
 
 # Ref: https://github.com/NVIDIA/pyxis?tab=readme-ov-file#with-a-deb-package
-# Ref: https://github.com/NVIDIA/enroot/blob/25.11/doc/installation.md
+# Ref: https://github.com/NVIDIA/enroot/blob/master/doc/installation.md
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
   --mount=type=cache,target=/var/lib/apt,sharing=locked <<EOR
 # Generate Pyxis DEB
@@ -93,7 +93,7 @@ COPY --from=download /etc/enroot/hooks.d/* /etc/enroot/hooks.d/
 COPY --from=download /usr/share/bash-completion/completions/* /usr/share/bash-completion/completions/
 
 # Ref: https://github.com/NVIDIA/pyxis?tab=readme-ov-file#with-a-deb-package
-# Ref: https://github.com/NVIDIA/enroot/blob/25.11/doc/installation.md
+# Ref: https://github.com/NVIDIA/enroot/blob/master/doc/installation.md
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
   --mount=type=cache,target=/var/lib/apt,sharing=locked <<EOR
 # Install Pyxis+Enroot
@@ -141,7 +141,7 @@ COPY --from=download /etc/enroot/hooks.d/* /etc/enroot/hooks.d/
 COPY --from=download /usr/share/bash-completion/completions/* /usr/share/bash-completion/completions/
 
 # Ref: https://github.com/NVIDIA/pyxis?tab=readme-ov-file#with-a-deb-package
-# Ref: https://github.com/NVIDIA/enroot/blob/25.11/doc/installation.md
+# Ref: https://github.com/NVIDIA/enroot/blob/master/doc/installation.md
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
   --mount=type=cache,target=/var/lib/apt,sharing=locked <<EOR
 # Install Pyxis+Enroot

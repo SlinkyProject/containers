@@ -99,18 +99,18 @@ ARG SLURM_USER_UID=401
 ARG SLURM_USER_GID=401
 
 RUN <<EOR
-# Create SlurmUser
-set -xeuo pipefail
-groupadd --system --non-unique --gid=${SLURM_USER_GID} ${SLURM_USER}
-useradd --system --no-log-init --uid=${SLURM_USER_UID} --gid=${SLURM_USER_GID} --shell=/usr/sbin/nologin ${SLURM_USER}
-EOR
-
-RUN <<EOR
 # Remove Users
 set -xeuo pipefail
 for user in $(ls /home/); do
   userdel --remove $user
 done
+EOR
+
+RUN <<EOR
+# Create SlurmUser
+set -xeuo pipefail
+groupadd --system --non-unique --gid=${SLURM_USER_GID} ${SLURM_USER}
+useradd --system --no-log-init --uid=${SLURM_USER_UID} --gid=${SLURM_USER_GID} --shell=/usr/sbin/nologin ${SLURM_USER}
 EOR
 
 ADD --chmod=0755 https://github.com/krallin/tini/releases/latest/download/tini-static-${TARGETARCH} /usr/local/bin/tini
@@ -248,7 +248,7 @@ rm *.rpm
 EOR
 
 EXPOSE 6819/tcp
-ENTRYPOINT ["/usr/loca/bin/tini", "-g", "--", "/usr/sbin/slurmdbd", "-D"]
+ENTRYPOINT ["/usr/local/bin/tini", "-g", "--", "/usr/sbin/slurmdbd", "-D"]
 
 ################################################################################
 FROM base AS slurmrestd
@@ -269,7 +269,7 @@ rm *.rpm
 EOR
 
 EXPOSE 6820/tcp
-ENTRYPOINT ["/usr/loca/bin/tini", "-g", "--", "/usr/sbin/slurmrestd"]
+ENTRYPOINT ["/usr/local/bin/tini", "-g", "--", "/usr/sbin/slurmrestd"]
 CMD ["0.0.0.0:6820"]
 
 ################################################################################

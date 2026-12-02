@@ -97,18 +97,18 @@ ARG SLURM_USER_UID=401
 ARG SLURM_USER_GID=401
 
 RUN <<EOR
-# Create SlurmUser
-set -xeuo pipefail
-groupadd --system --non-unique --gid=${SLURM_USER_GID} ${SLURM_USER}
-useradd --system --no-log-init --uid=${SLURM_USER_UID} --gid=${SLURM_USER_GID} --shell=/usr/sbin/nologin ${SLURM_USER}
-EOR
-
-RUN <<EOR
 # Remove Users
 set -xeuo pipefail
 for user in $(ls /home/); do
   userdel --remove $user
 done
+EOR
+
+RUN <<EOR
+# Create SlurmUser
+set -xeuo pipefail
+groupadd --system --non-unique --gid=${SLURM_USER_GID} ${SLURM_USER}
+useradd --system --no-log-init --uid=${SLURM_USER_UID} --gid=${SLURM_USER_GID} --shell=/usr/sbin/nologin ${SLURM_USER}
 EOR
 
 RUN --mount=type=cache,target=/var/cache/dnf,sharing=locked <<EOR
