@@ -10,6 +10,7 @@
     - [Compatibility](#compatibility)
   - [Slurm](#slurm)
     - [With Custom Registry](#with-custom-registry)
+    - [With Custom Slurm UID and GID](#with-custom-slurm-uid-and-gid)
   - [Development](#development)
   - [Multiple Architectures](#multiple-architectures)
     - [Emulation (QEMU)](#emulation-qemu)
@@ -50,12 +51,14 @@ docker bake $BAKE_IMPORTS
 
 Environment variables can be set to modify the build behavior or artifacts:
 
-| Environment Variable | Build Type | Description                                              |
-| -------------------- | :--------: | -------------------------------------------------------- |
-| REGISTRY             |    Any     | Specify the registry to tag the images with.             |
-| SUFFIX               |    Any     | Specify a suffix to append to the image tags.            |
-| GIT_REPO             |    Dev     | Specify the git repository to clone Slurm from.          |
-| GIT_BRANCH           |    Dev     | Specify the git branch to switch to after cloning Slurm. |
+| Environment Variable | Build Type | Description                                                   |
+| -------------------- | :--------: | ------------------------------------------------------------- |
+| REGISTRY             |    Any     | Specify the registry to tag the images with.                  |
+| SUFFIX               |    Any     | Specify a suffix to append to the image tags.                 |
+| SLURM_USER_UID       |    Any     | UID of the `slurm` account (default: `401`, must be nonzero). |
+| SLURM_USER_GID       |    Any     | GID of the `slurm` account (default: `401`, may be `0`).      |
+| GIT_REPO             |    Dev     | Specify the git repository to clone Slurm from.               |
+| GIT_BRANCH           |    Dev     | Specify the git branch to switch to after cloning Slurm.      |
 
 ### With Custom Registry
 
@@ -68,6 +71,25 @@ export BAKE_IMPORTS="--file ./docker-bake.hcl --file ./$VERSION/$FLAVOR/slurm.hc
 docker bake $BAKE_IMPORTS --print
 docker bake $BAKE_IMPORTS
 ```
+
+### With Custom Slurm UID and GID
+
+Build all Slurm images with the same account IDs so daemons and authentication
+agree on the identity of `slurm`. These are build-time settings; changing a
+container's runtime UID/GID does not change its `/etc/passwd` or `/etc/group`.
+
+```sh
+cd ./schedmd/slurm/
+SLURM_USER_UID=1234 SLURM_USER_GID=5678 SUFFIX=custom-user \
+  docker buildx bake --file docker-bake.hcl \
+  --file 26.05/ubuntu26.04/slurm.hcl --load core
+```
+
+When deploying with the Slurm Operator Helm chart, set `slurmUser.uid=1234` and
+`slurmUser.gid=5678` and use these custom images for the controller, accounting,
+REST API, workers, login containers, and the controller reconfigure sidecar. The
+chart's `slurmUser` values must match the IDs baked into the images; they do not
+remap the account at startup. Use a distinct image tag for each identity.
 
 ## Development
 

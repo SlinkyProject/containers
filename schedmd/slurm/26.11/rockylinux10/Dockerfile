@@ -101,7 +101,7 @@ ARG SLURM_USER_GID=401
 RUN <<EOR
 # Create SlurmUser
 set -xeuo pipefail
-groupadd --system --gid=${SLURM_USER_GID} ${SLURM_USER}
+groupadd --system --non-unique --gid=${SLURM_USER_GID} ${SLURM_USER}
 useradd --system --no-log-init --uid=${SLURM_USER_UID} --gid=${SLURM_USER_GID} --shell=/usr/sbin/nologin ${SLURM_USER}
 EOR
 
