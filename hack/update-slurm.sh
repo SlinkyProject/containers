@@ -8,16 +8,18 @@ cd "$(git rev-parse --show-toplevel)"
 
 usage() {
 	cat <<USAGE
-Usage: $0 [--apply VERSION]
+Usage: $0 [--dry-run] [VERSION]
 
-With no arguments, report available updates as tab-separated columns:
-family, current version, new version, upstream tag. No files are changed.
---apply VERSION updates the version .hcl file for the family in VERSION.
+Update the version .hcl file of each Slurm family to its latest upstream
+release, or of one family to VERSION. Each update is printed as
+tab-separated columns: family, current version, new version, upstream tag.
+--dry-run prints the updates without changing any files.
 
 Examples:
+  $0 --dry-run
   $0
-  $0 --apply 26.05.7
-  $0 --apply 26.11.1-2
+  $0 26.05.7
+  $0 --dry-run 26.11.1-2
 USAGE
 }
 
@@ -58,7 +60,7 @@ read_family() {
 }
 
 apply_update() {
-	local version=$1 tag family
+	local version=$1 tag family config
 	[[ $version =~ ^[0-9]{2}\.[0-9]{2}\.[0-9]+(-([0-9]+|0rc[0-9]+))?$ ]] || {
 		echo "Not a Slurm version: $version" >&2
 		return 1
@@ -75,12 +77,16 @@ apply_update() {
 		echo "Not a permitted update: $current_version -> $release_version" >&2
 		return 1
 	fi
-	config="schedmd/slurm/${family}.hcl"
-	sed -E "s/^slurm_version = .*/slurm_version = \"$release_version\"/" "$config" >"$config.tmp"
-	mv "$config.tmp" "$config"
+	printf '%s\t%s\t%s\t%s\n' "$family" "$current_version" "$release_version" "$tag"
+	if [[ $dry_run == false ]]; then
+		config="schedmd/slurm/${family}.hcl"
+		sed -E "s/^slurm_version = .*/slurm_version = \"$release_version\"/" "$config" >"$config.tmp"
+		mv "$config.tmp" "$config"
+	fi
 }
 
-options=$(getopt -o h --long help,apply: -n "$0" -- "$@") || {
+dry_run=false
+options=$(getopt -o h --long help,dry-run -n "$0" -- "$@") || {
 	usage >&2
 	exit 1
 }
@@ -91,9 +97,9 @@ while true; do
 		usage
 		exit 0
 		;;
-	--apply)
-		apply=$2
-		shift 2
+	--dry-run)
+		dry_run=true
+		shift
 		;;
 	--)
 		shift
@@ -101,14 +107,17 @@ while true; do
 		;;
 	esac
 done
-if [[ -v apply ]]; then
-	apply_update "$apply"
+case $# in
+0) ;;
+1)
+	apply_update "$1"
 	exit 0
-fi
-[[ $# == 0 ]] || {
+	;;
+*)
 	usage >&2
 	exit 1
-}
+	;;
+esac
 
 export LC_ALL=C
 tags=$(git ls-remote --tags --refs https://github.com/SchedMD/slurm.git 'slurm-*')
@@ -119,7 +128,6 @@ for config in schedmd/slurm/[0-9][0-9].[0-9][0-9].hcl; do
 	read_family "$family"
 	latest_key=$current_key
 	latest_version=$current_version
-	latest_tag=$current_tag
 	while read -r _ ref; do
 		tag=${ref##*/}
 		parse_tag "$tag" || continue
@@ -128,10 +136,9 @@ for config in schedmd/slurm/[0-9][0-9].[0-9][0-9].hcl; do
 		if [[ $release_key > $latest_key ]]; then
 			latest_key=$release_key
 			latest_version=$release_version
-			latest_tag=$tag
 		fi
 	done <<<"$tags"
 	if [[ $latest_key > $current_key ]]; then
-		printf '%s\t%s\t%s\t%s\n' "$family" "$current_version" "$latest_version" "$latest_tag"
+		apply_update "$latest_version"
 	fi
 done

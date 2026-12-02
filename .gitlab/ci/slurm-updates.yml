@@ -42,7 +42,7 @@ slurm-updates:
       git fetch origin "$CI_DEFAULT_BRANCH"
       base=$(git rev-parse FETCH_HEAD)
       git checkout --detach "$base"
-      bash "$updater" > slurm-updates.tsv
+      bash "$updater" --dry-run > slurm-updates.tsv
       cat slurm-updates.tsv
       if [[ $SLURM_UPDATES_CREATE_MRS == false || ! -s slurm-updates.tsv ]]; then
         exit 0
@@ -79,7 +79,7 @@ slurm-updates:
         fi
         iid=$(jq -r '[.[] | select(.state == "opened")][0].iid // empty' <<< "$mrs")
         git reset --hard "$base"
-        bash "$updater" --apply "$version"
+        bash "$updater" "$version"
         remote_ref=$(git ls-remote --heads origin "refs/heads/$branch")
         remote_sha=${remote_ref%%$'\t'*}
         unchanged=false
