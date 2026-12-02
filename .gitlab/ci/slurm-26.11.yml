@@ -1,0 +1,63 @@
+---
+
+include:
+  - local: .gitlab/ci/slurm.yml
+
+build-slurm-26.11:
+  extends:
+    - .image-build-retry
+    - .build-slurm
+  parallel:
+    matrix:
+      - VERSION:
+          - '26.11'
+        FLAVOR: &flavors
+          - rockylinux9
+          - ubuntu24.04
+          - ubuntu26.04
+        ARCH: &arch
+          - amd64
+          - arm64
+
+build-slurm-26.11-manifest:
+  extends: .build-slurm-manifest
+  parallel:
+    matrix:
+      - VERSION:
+          - '26.11'
+        FLAVOR: *flavors
+  needs:
+    - job: build-slurm-26.11
+      parallel:
+        matrix:
+          - VERSION: ['$[[ matrix.VERSION ]]']
+            FLAVOR: ['$[[ matrix.FLAVOR ]]']
+            ARCH: *arch
+
+################################################################################
+
+release-slurm-26.11:
+  extends:
+    - .image-build-retry
+    - .release-slurm
+  parallel:
+    matrix:
+      - VERSION:
+          - '26.11'
+        FLAVOR: *flavors
+        ARCH: *arch
+
+release-slurm-26.11-manifest:
+  extends: .release-slurm-manifest
+  parallel:
+    matrix:
+      - VERSION:
+          - '26.11'
+        FLAVOR: *flavors
+  needs:
+    - job: release-slurm-26.11
+      parallel:
+        matrix:
+          - VERSION: ['$[[ matrix.VERSION ]]']
+            FLAVOR: ['$[[ matrix.FLAVOR ]]']
+            ARCH: *arch

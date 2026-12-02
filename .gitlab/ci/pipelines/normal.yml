@@ -1,0 +1,15 @@
+---
+
+include:
+  - project: nvidia/schedmd/slinky/slinky-ci
+    ref: main
+    file:
+      - common/commitlint.yml
+      - common/make-build-docs.yml
+      - template/docker.yml
+  - local: .gitlab/ci/pre-commit.yml
+  - local: .gitlab/ci/docker-bake-check.yml
+  - local: .gitlab/ci/slurm-master.yml
+  - local: .gitlab/ci/slurm-26.11.yml
+  - local: .gitlab/ci/slurm-26.05.yml
+  - local: .gitlab/ci/slurm-25.11.yml

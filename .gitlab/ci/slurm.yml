@@ -1,0 +1,115 @@
+---
+
+include:
+  - project: nvidia/schedmd/slinky/slinky-ci
+    ref: main
+    file: template/docker.yml
+
+.image-build-retry:
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - scheduler_failure
+      - api_failure
+      - stuck_or_timeout_failure
+      - script_failure
+
+.build-template:
+  extends: .docker
+  stage: build
+  variables:
+    REGISTRY: $CI_REGISTRY_IMAGE
+  before_script: &build-template-before_script
+    - set -euo pipefail
+    - docker info
+    - echo "$CI_REGISTRY_PASSWORD" | docker login $CI_REGISTRY -u $CI_REGISTRY_USER --password-stdin
+  after_script: &build-template-after_script
+    - set -euo pipefail
+    - docker logout $CI_REGISTRY
+
+.build-slurm:
+  extends: .build-template
+  variables:
+    REGISTRY: $CI_REGISTRY_IMAGE/$ARCH
+    BAKE_TARGET: all
+    BAKE_IMPORTS: --file docker-bake.hcl --file $VERSION/$FLAVOR/slurm.hcl
+  tags: !reference [.tags, arch]
+  script:
+    - set -euo pipefail
+    - cd ./schedmd/slurm/
+    - docker buildx bake $BAKE_IMPORTS --print $BAKE_TARGET
+    - docker buildx bake $BAKE_IMPORTS --progress=plain --push $BAKE_TARGET
+  rules:
+    - if: $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH
+      changes: &changes
+        - schedmd/slurm/$VERSION/$FLAVOR/**/*
+        - schedmd/slurm/docker-bake.hcl
+        - schedmd/slurm/Dockerfile*
+        - hack/manifest.sh
+
+.build-slurm-manifest:
+  extends: .build-slurm
+  variables:
+    REGISTRY: $CI_REGISTRY_IMAGE
+  tags: !reference [.tags, base]
+  script:
+    - set -euo pipefail
+    - ./hack/manifest.sh --dir ./schedmd/slurm --push --amd64 --arm64
+
+################################################################################
+
+.release-template:
+  extends: .docker
+  stage: release
+  interruptible: false
+  variables:
+    REGISTRY: $DOCKER_REGISTRY
+  id_tokens:
+    SIGSTORE_ID_TOKEN:
+      aud: sigstore
+  before_script:
+    - *build-template-before_script
+    - cosign version
+    - |
+      if [ -z $DOCKER_REGISTRY_PASSWORD ] || [ -z $DOCKER_REGISTRY ] || [ -z $DOCKER_REGISTRY_USER ]; then
+        echo "Runner lacks login info. Either environment variables are not defined, or runner is on an unprotected branch/tag.";
+        exit 1;
+      fi
+    - echo "$DOCKER_REGISTRY_PASSWORD" | docker login $DOCKER_REGISTRY -u $DOCKER_REGISTRY_USER --password-stdin
+  after_script:
+    - *build-template-after_script
+    - docker logout $DOCKER_REGISTRY
+
+.release-slurm:
+  extends: .release-template
+  variables:
+    REGISTRY: $DOCKER_REGISTRY/$ARCH
+    BAKE_TARGET: all
+    BAKE_IMPORTS: --file docker-bake.hcl --file $VERSION/$FLAVOR/slurm.hcl
+  tags: !reference [.tags, arch]
+  script:
+    - set -euo pipefail
+    - cd ./schedmd/slurm/
+    - docker buildx bake $BAKE_IMPORTS --print $BAKE_TARGET
+    - docker buildx bake $BAKE_IMPORTS --progress=plain --push --sbom=true $BAKE_TARGET
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes: *changes
+      when: manual
+      allow_failure: false
+
+# TODO: https://gitlab.com/gitlab-org/gitlab/-/issues/423553
+.release-slurm-manifest:
+  extends: .release-slurm
+  resource_group: release-slurm-$VERSION-$FLAVOR
+  variables:
+    REGISTRY: $DOCKER_REGISTRY
+  tags: !reference [.tags, base]
+  script:
+    - set -euo pipefail
+    - ./hack/manifest.sh --dir ./schedmd/slurm --push --sign --amd64 --arm64
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes: *changes
+      when: on_success

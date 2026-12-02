@@ -1,0 +1,14 @@
+---
+
+include:
+  - project: nvidia/schedmd/slinky/slinky-ci
+    ref: main
+    file: template/docker.yml
+
+pre-commit:
+  extends: .docker
+  image: ${SLINKY_CI_IMAGE_REGISTRY}/go:${SLINKY_CI_IMAGE_VERSION}
+  stage: check
+  script:
+    - set -euo pipefail
+    - pre-commit run --verbose --all-files --show-diff-on-failure

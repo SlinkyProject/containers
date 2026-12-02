@@ -1,0 +1,30 @@
+---
+
+stages:
+  - check
+  - build
+  - release
+
+variables:
+  SCHEDULE_MODE:
+    value: ''
+    options:
+      - ''
+      - slurm-updates
+      - release
+    description: >
+      Select slurm-updates to check for newer Slurm releases, or release for
+      the existing image release workflow. Leave empty for normal pipelines.
+
+include:
+  - project: nvidia/schedmd/slinky/slinky-ci
+    ref: main
+    file:
+      - common/default.yml
+      - common/workflow.yml
+  - local: .gitlab/ci/pipelines/normal.yml
+    rules:
+      - if: $SCHEDULE_MODE != "slurm-updates"
+  - local: .gitlab/ci/pipelines/slurm-updates.yml
+    rules:
+      - if: $SCHEDULE_MODE == "slurm-updates"
