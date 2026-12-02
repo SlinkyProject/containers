@@ -39,6 +39,10 @@ function main() {
 	if ! choom -n -999 -p "$$"; then
 		echo "[supervisord] WARNING: unable to set oom_score_adj=-999. Continuing with existing score (requires CAP_SYS_RESOURCE and writable procfs)." >&2
 	fi
-	exec supervisord -c /etc/supervisor/supervisord.conf
+	local supervisord_conf=/etc/supervisor/supervisord.conf
+	if [ -f /etc/supervisord.conf ]; then
+		supervisord_conf=/etc/supervisord.conf
+	fi
+	exec supervisord -c "$supervisord_conf"
 }
 main

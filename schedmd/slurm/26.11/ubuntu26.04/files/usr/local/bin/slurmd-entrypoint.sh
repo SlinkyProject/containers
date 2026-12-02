@@ -113,12 +113,13 @@ function configure_pam_slurm() {
 	if grep -q "pam_slurm_adopt.so" /etc/pam.d/sshd 2>/dev/null; then
 		return
 	fi
-	# Insert pam_slurm_adopt BEFORE @include common-account
-	# This is critical because common-account contains "sufficient pam_localuser.so"
+	# Insert pam_slurm_adopt BEFORE @include common-account (Debian/Ubuntu) or
+	# account include password-auth (RHEL/RockyLinux)
+	# This is critical because both contain "sufficient pam_localuser.so"
 	# which would short-circuit the PAM stack for local users, bypassing pam_slurm_adopt
-	local search_line="@include[[:space:]]*common-account"
+	local search_line="(@include[[:space:]]*common-account|account[[:space:]]*include[[:space:]]*password-auth)"
 	local pam_slurm_adopt="account    required     pam_slurm_adopt.so"
-	sed -i "s|^${search_line}|${pam_slurm_adopt} ${PAM_SLURM_ADOPT_OPTIONS}\n&|" /etc/pam.d/sshd
+	sed -i -E "s/^${search_line}/${pam_slurm_adopt} ${PAM_SLURM_ADOPT_OPTIONS}\n&/" /etc/pam.d/sshd
 }
 
 function entrypointd() {
@@ -175,6 +176,10 @@ function main() {
 	if ! choom -n -999 -p "$$"; then
 		echo "[supervisord] WARNING: unable to set oom_score_adj=-999. Continuing with existing score (requires CAP_SYS_RESOURCE and writable procfs)." >&2
 	fi
-	exec supervisord -c /etc/supervisor/supervisord.conf
+	local supervisord_conf=/etc/supervisor/supervisord.conf
+	if [ -f /etc/supervisord.conf ]; then
+		supervisord_conf=/etc/supervisord.conf
+	fi
+	exec supervisord -c "$supervisord_conf"
 }
 main
