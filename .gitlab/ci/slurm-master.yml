@@ -6,6 +6,9 @@ include:
 variables:
   MASTER_SLURM_IMAGE_BUILDS:
     value: 'false'
+    options:
+      - 'true'
+      - 'false'
     description: >
       Indicates if a pipeline should build Slurm master image jobs.
 
