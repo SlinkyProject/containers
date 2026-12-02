@@ -103,7 +103,7 @@ slurm-updates:
             slurm-updates "HEAD:refs/heads/$branch"
         fi
         upstream_version=${version/-0rc/rc}
-        printf -v description "Update Slurm from \`%s\` to \`%s\` across all OS variants.\n\n- **Upstream:** [Slurm %s](https://github.com/SchedMD/slurm/releases/tag/%s)\n- **Validation:** Container image checks and builds run in this MR’s pipeline." \
+        printf -v description "Update Slurm from \`%s\` to \`%s\` across all OS variants.\n\n- **Upstream:** [Slurm %s](https://github.com/SchedMD/slurm/releases/tag/%s)\n- **Validation:** Container image checks and builds run in this MR's pipeline." \
           "$current" "$version" "$upstream_version" "$tag"
         payload=$(jq -n --arg title "$title" --arg description "$description" \
           --arg source "$branch" --arg target "$CI_DEFAULT_BRANCH" \
