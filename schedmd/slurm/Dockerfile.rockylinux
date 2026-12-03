@@ -269,31 +269,7 @@ ENTRYPOINT ["/usr/sbin/slurmrestd"]
 CMD ["0.0.0.0:6820"]
 
 ################################################################################
-FROM ${PARENT_IMAGE} AS kubectl
-
-SHELL ["bash", "-c"]
-
-USER root
-WORKDIR /tmp/
-
-ADD https://dl.k8s.io/release/stable.txt kubernetes_stable.txt
-
-# Ref: https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/#install-using-native-package-management
-RUN --mount=type=cache,target=/var/cache/dnf,sharing=locked <<EOR
-# Install kubectl
-set -xeuo pipefail
-VERSION="$(cat kubernetes_stable.txt | grep -Eo '^v[0-9]+\.[0-9]+')"
-cat <<EOF | tee /etc/yum.repos.d/kubernetes.repo
-[kubernetes]
-name=Kubernetes
-baseurl=https://pkgs.k8s.io/core:/stable:/${VERSION}/rpm/
-enabled=1
-gpgcheck=1
-gpgkey=https://pkgs.k8s.io/core:/stable:/${VERSION}/rpm/repodata/repomd.xml.key
-EOF
-dnf -q -y install --setopt='install_weak_deps=False' kubectl
-rm *.txt
-EOR
+FROM alpine/kubectl:latest AS kubectl
 
 ################################################################################
 FROM base AS sackd
@@ -302,8 +278,6 @@ SHELL ["bash", "-c"]
 
 USER root
 WORKDIR /tmp/
-
-COPY --from=kubectl /usr/bin/kubectl /usr/bin/
 
 # Ref: https://slurm.schedmd.com/quickstart_admin.html#pkg_install
 RUN --mount=type=cache,target=/var/cache/dnf,sharing=locked <<EOR
@@ -326,6 +300,8 @@ COPY \
 COPY files/usr/local/bin/fakesystemd.sh /usr/local/bin/
 COPY files/usr/local/bin/sackd-entrypoint.sh /usr/local/bin/entrypoint.sh
 
+COPY --from=kubectl /usr/local/bin/kubectl /usr/local/bin/kubectl
+
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 
 ################################################################################
@@ -335,8 +311,6 @@ SHELL ["bash", "-c"]
 
 USER root
 WORKDIR /tmp/
-
-COPY --from=kubectl /usr/bin/kubectl /usr/bin/
 
 # Ref: https://slurm.schedmd.com/quickstart_admin.html#pkg_install
 RUN --mount=type=cache,target=/var/cache/dnf,sharing=locked <<EOR
@@ -368,6 +342,8 @@ COPY \
   /etc/supervisord.d/
 COPY files/usr/local/bin/fakesystemd.sh /usr/local/bin/
 COPY files/usr/local/bin/login-entrypoint.sh /usr/local/bin/entrypoint.sh
+
+COPY --from=kubectl /usr/local/bin/kubectl /usr/local/bin/kubectl
 
 EXPOSE 22/tcp
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]

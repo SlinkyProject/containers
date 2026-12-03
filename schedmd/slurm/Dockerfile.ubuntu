@@ -292,35 +292,7 @@ ENTRYPOINT ["/usr/sbin/slurmrestd"]
 CMD ["0.0.0.0:6820"]
 
 ################################################################################
-FROM ${PARENT_IMAGE} AS kubectl
-
-SHELL ["bash", "-c"]
-
-ARG DEBIAN_FRONTEND=noninteractive
-
-USER root
-WORKDIR /tmp/
-
-ADD https://dl.k8s.io/release/stable.txt kubernetes_stable.txt
-
-# Ref: https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/#install-using-native-package-management
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
-  --mount=type=cache,target=/var/lib/apt,sharing=locked <<EOR
-# Install kubectl
-set -xeuo pipefail
-apt-get -qq update
-VERSION="$(cat kubernetes_stable.txt | grep -Eo '^v[0-9]+\.[0-9]+')"
-apt-get -qq -y install --no-install-recommends \
-  apt-transport-https ca-certificates curl gnupg
-mkdir -p -m 755 /etc/apt/keyrings
-curl -fsSL https://pkgs.k8s.io/core:/stable:/${VERSION}/deb/Release.key | gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
-chmod 644 /etc/apt/keyrings/kubernetes-apt-keyring.gpg
-echo "deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/${VERSION}/deb/ /" | tee /etc/apt/sources.list.d/kubernetes.list
-chmod 644 /etc/apt/sources.list.d/kubernetes.list
-apt-get -qq update
-apt-get -qq -y install --no-install-recommends kubectl
-rm *.txt
-EOR
+FROM alpine/kubectl:latest AS kubectl
 
 ################################################################################
 FROM base AS sackd
@@ -331,8 +303,6 @@ ARG DEBIAN_FRONTEND=noninteractive
 
 USER root
 WORKDIR /tmp/
-
-COPY --from=kubectl /usr/bin/kubectl /usr/bin/
 
 # Ref: https://slurm.schedmd.com/quickstart_admin.html#pkg_install
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
@@ -362,6 +332,8 @@ COPY \
 COPY files/usr/local/bin/fakesystemd.sh /usr/local/bin/
 COPY files/usr/local/bin/sackd-entrypoint.sh /usr/local/bin/entrypoint.sh
 
+COPY --from=kubectl /usr/local/bin/kubectl /usr/local/bin/kubectl
+
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 
 ################################################################################
@@ -373,8 +345,6 @@ ARG DEBIAN_FRONTEND=noninteractive
 
 USER root
 WORKDIR /tmp/
-
-COPY --from=kubectl /usr/bin/kubectl /usr/bin/
 
 # Ref: https://slurm.schedmd.com/quickstart_admin.html#pkg_install
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
@@ -413,6 +383,8 @@ COPY \
   /etc/supervisor/conf.d/
 COPY files/usr/local/bin/fakesystemd.sh /usr/local/bin/
 COPY files/usr/local/bin/login-entrypoint.sh /usr/local/bin/entrypoint.sh
+
+COPY --from=kubectl /usr/local/bin/kubectl /usr/local/bin/kubectl
 
 EXPOSE 22/tcp
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
