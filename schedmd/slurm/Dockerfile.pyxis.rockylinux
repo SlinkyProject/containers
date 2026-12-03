@@ -7,6 +7,10 @@ ARG SLURM_VERSION=master
 ARG FLAVOR=rockylinux10
 
 ################################################################################
+FROM scratch AS files
+COPY files/ /
+
+################################################################################
 FROM ${REGISTRY}/slurmd:${SLURM_VERSION}-${FLAVOR} AS download
 
 SHELL ["bash", "-c"]
@@ -121,7 +125,7 @@ mkdir -m 644 -p /etc/slurm/plugstack.conf.d/
 ln -s /usr/share/pyxis/pyxis.conf /etc/slurm/plugstack.conf.d/pyxis.conf
 EOR
 
-COPY files/usr/local/entrypoint.d/90-mounts.sh /usr/local/entrypoint.d/
+COPY --from=files usr/local/entrypoint.d/90-mounts.sh /usr/local/entrypoint.d/
 
 ADD https://nvidia.github.io/libnvidia-container/stable/rpm/nvidia-container-toolkit.repo /etc/yum.repos.d/nvidia-container-toolkit.repo
 
@@ -167,7 +171,7 @@ mkdir -m 644 -p /etc/slurm/plugstack.conf.d/
 ln -s /usr/share/pyxis/pyxis.conf /etc/slurm/plugstack.conf.d/pyxis.conf
 EOR
 
-COPY files/usr/local/entrypoint.d/90-mounts.sh /usr/local/entrypoint.d/
+COPY --from=files usr/local/entrypoint.d/90-mounts.sh /usr/local/entrypoint.d/
 
 ADD https://nvidia.github.io/libnvidia-container/stable/rpm/nvidia-container-toolkit.repo /etc/yum.repos.d/nvidia-container-toolkit.repo
 

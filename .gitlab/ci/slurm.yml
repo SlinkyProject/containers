@@ -44,6 +44,7 @@ include:
     - if: $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH
       changes: &changes
         - schedmd/slurm/$VERSION.hcl
+        - schedmd/slurm/$VERSION/**/*
         - schedmd/slurm/$FLAVOR.hcl
         - schedmd/slurm/files/**/*
         - schedmd/slurm/docker-bake.hcl

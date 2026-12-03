@@ -25,6 +25,7 @@ linux_distro = "ubuntu"
 linux_flavor = "ubuntu26.04"
 parent_image = "ubuntu:26.04"
 context = "."
+files_context = "./files"
 
 ################################################################################
 
@@ -71,9 +72,14 @@ function "slurm_version_archive" {
 
 ################################################################################
 
+# A version config may set dockerfile_prefix (e.g. "26.11/") to build a forked
+# Dockerfile.<distro> from that directory instead of the shared one.
 target "_slurm" {
   context = context
-  dockerfile = "Dockerfile.${linux_distro}"
+  contexts = {
+    files = files_context
+  }
+  dockerfile = "${try(dockerfile_prefix, "")}Dockerfile.${linux_distro}"
   args = {
     PARENT_IMAGE = parent_image
     SLURM_VERSION = slurm_version
