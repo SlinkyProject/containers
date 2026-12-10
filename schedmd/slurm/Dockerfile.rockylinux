@@ -88,6 +88,8 @@ EOR
 ################################################################################
 FROM ${PARENT_IMAGE} AS base
 
+ARG TARGETARCH
+
 SHELL ["bash", "-c"]
 
 ARG SLURM_VERSION
@@ -114,6 +116,8 @@ set -xeuo pipefail
 groupadd --system --non-unique --gid=${SLURM_USER_GID} ${SLURM_USER}
 useradd --system --no-log-init --uid=${SLURM_USER_UID} --gid=${SLURM_USER_GID} --shell=/usr/sbin/nologin ${SLURM_USER}
 EOR
+
+ADD --chmod=0755 https://github.com/krallin/tini/releases/latest/download/tini-static-${TARGETARCH} /usr/local/bin/tini
 
 RUN --mount=type=cache,target=/var/cache/dnf,sharing=locked <<EOR
 # Install Dependencies
@@ -248,7 +252,7 @@ rm *.rpm
 EOR
 
 EXPOSE 6819/tcp
-ENTRYPOINT ["/usr/sbin/slurmdbd", "-D"]
+ENTRYPOINT ["/usr/local/bin/tini", "-g", "--", "/usr/sbin/slurmdbd", "-D"]
 
 ################################################################################
 FROM base AS slurmrestd
@@ -269,7 +273,7 @@ rm *.rpm
 EOR
 
 EXPOSE 6820/tcp
-ENTRYPOINT ["/usr/sbin/slurmrestd"]
+ENTRYPOINT ["/usr/local/bin/tini", "-g", "--", "/usr/sbin/slurmrestd"]
 CMD ["0.0.0.0:6820"]
 
 ################################################################################
