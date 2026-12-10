@@ -107,7 +107,7 @@ apt-get -qq update
 apt-get -qq -y upgrade
 # Init System
 apt-get -qq -y install --no-install-recommends \
-  supervisor util-linux
+  supervisor tini util-linux
 # Debug
 apt-get -qq -y install --no-install-recommends \
   procps iputils-ping ncurses-bin
@@ -264,7 +264,7 @@ rm *.deb && rm *.ddeb
 EOR
 
 EXPOSE 6819/tcp
-ENTRYPOINT ["/usr/sbin/slurmdbd", "-D"]
+ENTRYPOINT ["/usr/bin/tini", "-g", "--", "/usr/sbin/slurmdbd", "-D"]
 
 ################################################################################
 FROM base AS slurmrestd
@@ -292,7 +292,7 @@ rm *.deb && rm *.ddeb
 EOR
 
 EXPOSE 6820/tcp
-ENTRYPOINT ["/usr/sbin/slurmrestd"]
+ENTRYPOINT ["/usr/bin/tini", "-g", "--", "/usr/sbin/slurmrestd"]
 CMD ["0.0.0.0:6820"]
 
 ################################################################################
