@@ -9,13 +9,16 @@ include:
   extends: .docker
   stage: check
   variables:
-    BAKE_IMPORTS: --file docker-bake.hcl --file $VERSION/$FLAVOR/slurm.hcl
+    BAKE_IMPORTS: --file docker-bake.hcl --file $VERSION.hcl --file $FLAVOR.hcl
   script:
     - cd ./schedmd/slurm/
     - docker bake $BAKE_IMPORTS --progress=plain --check core
   rules:
     - changes:
-        - schedmd/slurm/$VERSION/$FLAVOR/**/*
+        - schedmd/slurm/$VERSION.hcl
+        - schedmd/slurm/$VERSION/**/*
+        - schedmd/slurm/$FLAVOR.hcl
+        - schedmd/slurm/files/**/*
         - schedmd/slurm/docker-bake.hcl
         - schedmd/slurm/Dockerfile*
 

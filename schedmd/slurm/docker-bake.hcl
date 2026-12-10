@@ -14,15 +14,18 @@ variable "SLURM_USER_UID" {
 }
 
 variable "SLURM_USER_GID" {
-  default = "401"
+  default = SLURM_USER_UID
 }
 
 ################################################################################
 
 slurm_version = "master"
 slurm_dir = slurm_version(slurm_version)
-linux_flavor = "rockylinux9"
-context = "${slurm_dir}/${linux_flavor}"
+linux_distro = "ubuntu"
+linux_flavor = "ubuntu26.04"
+parent_image = "ubuntu:26.04"
+context = "."
+files_context = "./files"
 
 ################################################################################
 
@@ -69,8 +72,16 @@ function "slurm_version_archive" {
 
 ################################################################################
 
+# A version config may set dockerfile_prefix (e.g. "26.11/") to build a forked
+# Dockerfile.<distro> from that directory instead of the shared one.
 target "_slurm" {
+  context = context
+  contexts = {
+    files = files_context
+  }
+  dockerfile = "${try(dockerfile_prefix, "")}Dockerfile.${linux_distro}"
   args = {
+    PARENT_IMAGE = parent_image
     SLURM_VERSION = slurm_version
     SLURM_VERSION_ARCHIVE = slurm_version_archive(slurm_version)
     SLURM_USER_UID = SLURM_USER_UID
@@ -270,9 +281,11 @@ group "extras" {
 
 target "_pyxis" {
   context = context
-  dockerfile = "Dockerfile.pyxis"
+  dockerfile = "Dockerfile.pyxis.${linux_distro}"
   args = {
     REGISTRY = REGISTRY
+    SLURM_VERSION = slurm_version(slurm_version)
+    FLAVOR = linux_flavor
   }
 }
 

@@ -84,7 +84,7 @@ repos:
         language: system
         pass_filenames: false
         require_serial: true
-        files: ^(Makefile|schedmd/slurm/(docker-bake\.hcl|[^/]+/[^/]+/slurm\.hcl))$
+        files: ^(Makefile|schedmd/slurm/.*\.hcl)$
       - id: make-generate-docs
         name: Make Generate Docs
         entry: make generate-docs

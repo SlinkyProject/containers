@@ -70,12 +70,15 @@ $(PANDOC): $(LOCALBIN)
 .PHONY: validate-bake
 validate-bake: ## Validate all Slurm bake configurations.
 	@cd schedmd/slurm && \
-	for config in */*/slurm.hcl; do \
-		echo "Validating $$config"; \
-		docker buildx bake \
-			--file docker-bake.hcl \
-			--file "$$config" \
-			all --print >/dev/null || exit 1; \
+	for version in [0-9]*.hcl master.hcl; do \
+		for flavor in rockylinux*.hcl ubuntu*.hcl; do \
+			echo "Validating $$version + $$flavor"; \
+			docker buildx bake \
+				--file docker-bake.hcl \
+				--file "$$version" \
+				--file "$$flavor" \
+				all --print >/dev/null || exit 1; \
+		done; \
 	done
 
 .PHONY: generate-docs

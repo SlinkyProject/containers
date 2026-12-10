@@ -14,7 +14,7 @@ OCI artifacts are pushed to public registries:
 
 ```sh
 cd ./schedmd/slurm/
-export BAKE_IMPORTS="--file ./docker-bake.hcl --file ./$VERSION/$FLAVOR/slurm.hcl"
+export BAKE_IMPORTS="--file ./docker-bake.hcl --file ./$VERSION.hcl --file ./$FLAVOR.hcl"
 docker bake $BAKE_IMPORTS --print
 docker bake $BAKE_IMPORTS
 ```
@@ -23,7 +23,7 @@ For example, the following will build Slurm 26.05 on Rocky Linux 9.
 
 ```sh
 cd ./schedmd/slurm/
-export BAKE_IMPORTS="--file ./docker-bake.hcl --file ./26.05/rockylinux9/slurm.hcl"
+export BAKE_IMPORTS="--file ./docker-bake.hcl --file ./26.05.hcl --file ./rockylinux9.hcl"
 docker bake $BAKE_IMPORTS --print
 docker bake $BAKE_IMPORTS
 ```
