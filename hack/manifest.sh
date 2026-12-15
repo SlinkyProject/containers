@@ -213,8 +213,12 @@ function manifest::sign() {
 	local tag="$1"
 	local repo="${tag%:*}"
 	local digest
-	digest="$(docker buildx imagetools inspect "$tag" | awk '/^Digest:/ {print $2; exit}')"
-	if [[ -z $digest ]]; then
+	# Read all of the output: a reader that stops early (awk ... exit) can kill
+	# docker with SIGPIPE on its next write, which exits 255 silently. Older
+	# buildx ignores --format templates here, so parse the default output.
+	if ! digest="$(docker buildx imagetools inspect "$tag" |
+		awk '/^Digest:/ && !d {d = $2} END {print d}')" ||
+		[[ -z $digest ]]; then
 		log::error "failed to resolve digest for $tag"
 		return 1
 	fi
